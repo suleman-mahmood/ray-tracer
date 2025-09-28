@@ -10,7 +10,7 @@ use crate::{
     hittable::{HitRecord, Hittable},
     interval::Interval,
     ray::Ray,
-    utils::{self, INFINITY, random_double, random_unit_vector},
+    utils::{INFINITY, random_double, vec3_mul},
 };
 
 #[derive(Default)]
@@ -103,8 +103,15 @@ impl Camera {
         };
 
         if world.hit(&r, interval, &mut rec) {
-            let direction = rec.normal + random_unit_vector();
-            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), depth - 1, world);
+            if let Some(ref mat) = rec.mat {
+                let mut scattered = Ray::default();
+                let mut attenuation: Vector3<f32> = Vector3::zeros();
+                if mat.scatter(r, &rec, &mut attenuation, &mut scattered) {
+                    return vec3_mul(attenuation, self.ray_color(&scattered, depth - 1, world));
+                } else {
+                    return Vector3::zeros();
+                }
+            }
         }
 
         // Background color

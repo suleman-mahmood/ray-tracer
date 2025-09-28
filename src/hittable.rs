@@ -1,10 +1,13 @@
+use std::sync::Arc;
+
 use nalgebra::Vector3;
 
-use crate::{interval::Interval, ray};
+use crate::{interval::Interval, material::Material, ray};
 
 pub struct HitRecord {
     pub p: Vector3<f32>,
     pub normal: Vector3<f32>,
+    pub mat: Option<Arc<dyn Material>>,
     pub t: f32,
     pub front_face: bool,
 }
@@ -14,6 +17,7 @@ impl HitRecord {
         Self {
             p: Vector3::new(0.0, 0.0, 0.0),
             normal: Vector3::new(0.0, 0.0, 0.0),
+            mat: None,
             t: 0.0,
             front_face: false,
         }

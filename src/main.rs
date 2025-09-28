@@ -1,14 +1,22 @@
 #![allow(dead_code)]
 
+use std::sync::Arc;
+
 use nalgebra::Vector3;
 
-use crate::{camera::Camera, hittable_list::HittableList, sphere::Sphere};
+use crate::{
+    camera::Camera,
+    hittable_list::HittableList,
+    material::{Lambertian, Metal},
+    sphere::Sphere,
+};
 
 mod camera;
 mod color;
 mod hittable;
 mod hittable_list;
 mod interval;
+mod material;
 mod ray;
 mod sphere;
 mod utils;
@@ -19,11 +27,22 @@ fn main() {
     // World
     let mut world = HittableList::new();
 
-    let s1 = Sphere::new(Vector3::new(0.0, 0.0, -1.0), 0.5);
-    world.add(&s1);
+    let material_ground = Arc::new(Lambertian::new(Vector3::new(0.8, 0.8, 0.0)));
+    let material_center = Arc::new(Lambertian::new(Vector3::new(0.1, 0.2, 0.5)));
+    let material_left = Arc::new(Metal::new(Vector3::new(0.8, 0.8, 0.8), 0.3));
+    let material_right = Arc::new(Metal::new(Vector3::new(0.8, 0.6, 0.2), 1.0));
 
-    let s2 = Sphere::new(Vector3::new(0.0, -100.5, -1.0), 100.0);
-    world.add(&s2);
+    let sp_ground = Sphere::new(Vector3::new(0.0, -100.5, -1.0), 100.0, material_ground);
+    world.add(&sp_ground);
+
+    let sp_center = Sphere::new(Vector3::new(0.0, 0.0, -1.2), 0.5, material_center);
+    world.add(&sp_center);
+
+    let sp_left = Sphere::new(Vector3::new(-1.0, 0.0, -1.0), 0.5, material_left);
+    world.add(&sp_left);
+
+    let sp_right = Sphere::new(Vector3::new(1.0, 0.0, -1.0), 0.5, material_right);
+    world.add(&sp_right);
 
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;

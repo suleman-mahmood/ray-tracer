@@ -56,3 +56,19 @@ pub fn random_unit_vector_on_hemisphere(normal: Vector3<f32>) -> Vector3<f32> {
         -on_unit_sphere
     }
 }
+
+#[inline]
+pub fn near_zero(v: Vector3<f32>) -> bool {
+    let s = 1e-8;
+    v.x.abs() < s && v.y.abs() < s && v.z.abs() < s
+}
+
+#[inline]
+pub fn reflect(v: Vector3<f32>, n: Vector3<f32>) -> Vector3<f32> {
+    v - 2.0 * v.dot(&n) * n
+}
+
+#[inline]
+pub fn vec3_mul(u: Vector3<f32>, v: Vector3<f32>) -> Vector3<f32> {
+    Vector3::new(u.x * v.x, u.y * v.y, u.z * v.z)
+}

@@ -1,5 +1,6 @@
 use nalgebra::Vector3;
 
+#[derive(Default)]
 pub struct Ray {
     orig: Vector3<f32>,
     dir: Vector3<f32>,
