@@ -1,0 +1,104 @@
+use std::{
+    fs::File,
+    io::{BufWriter, Write},
+};
+
+use nalgebra::Vector3;
+
+use crate::{
+    color::write_color,
+    hittable::{HitRecord, Hittable},
+    interval::Interval,
+    ray::Ray,
+    utils::INFINITY,
+};
+
+#[derive(Default)]
+pub struct Camera {
+    pub aspect_ratio: f32,
+    pub image_width: u32,
+
+    image_height: u32,
+    center: Vector3<f32>,
+    pixel_00_loc: Vector3<f32>,
+    pixel_delta_u: Vector3<f32>,
+    pixel_delta_v: Vector3<f32>,
+}
+
+impl Camera {
+    pub fn new() -> Self {
+        Self {
+            aspect_ratio: 1.0,
+            image_width: 100,
+            ..Default::default()
+        }
+    }
+
+    pub fn render(&mut self, world: &dyn Hittable) {
+        self.initialize();
+
+        let file = File::create("image.ppm").unwrap();
+        let mut writer = BufWriter::new(file);
+
+        writeln!(&mut writer, "P3").unwrap();
+        writeln!(&mut writer, "{} {}", self.image_width, self.image_height).unwrap();
+        writeln!(&mut writer, "255").unwrap();
+
+        for j in 0..self.image_height {
+            log::info!("Scanlines remaining: {}", self.image_height - j);
+
+            for i in 0..self.image_width {
+                let pixel_center = self.pixel_00_loc
+                    + (i as f32 * self.pixel_delta_u)
+                    + (j as f32 * self.pixel_delta_v);
+                let ray_direction = pixel_center - self.center;
+                let r = Ray::new(self.center, ray_direction);
+
+                let pixel_color = self.ray_color(&r, world);
+                write_color(&mut writer, pixel_color).unwrap();
+            }
+        }
+        log::info!("Done");
+    }
+
+    fn initialize(&mut self) {
+        self.center = Vector3::new(0.0, 0.0, 0.0);
+        self.image_height = {
+            let h = self.image_width as f32 / self.aspect_ratio;
+            let h = h as u32;
+            if h < 1 { 1 } else { h }
+        };
+        let focal_length = 1.0;
+        let viewport_height = 2.0;
+        let viewport_width = viewport_height * (self.image_width as f32 / self.image_height as f32);
+
+        let viewport_u = Vector3::new(viewport_width, 0.0, 0.0);
+        let viewport_v = Vector3::new(0.0, -viewport_height, 0.0);
+
+        self.pixel_delta_u = viewport_u / self.image_width as f32;
+        self.pixel_delta_v = viewport_v / self.image_height as f32;
+
+        let viewport_upper_left = self.center
+            - Vector3::new(0.0, 0.0, focal_length)
+            - viewport_u / 2.0
+            - viewport_v / 2.0;
+        self.pixel_00_loc = viewport_upper_left + 0.5 * (self.pixel_delta_u + self.pixel_delta_v);
+    }
+
+    fn ray_color(&self, r: &Ray, world: &dyn Hittable) -> Vector3<f32> {
+        let mut rec = HitRecord::new();
+        let interval = Interval {
+            min: 0.0,
+            max: INFINITY,
+        };
+
+        if world.hit(&r, interval, &mut rec) {
+            return 0.5 * (rec.normal + Vector3::new(1.0, 1.0, 1.0));
+        }
+
+        // Background color
+        let unit_direction = r.direction().normalize();
+        let a = 0.5 * (unit_direction.y + 1.0);
+        (1.0 - a) * Vector3::new(1.0, 1.0, 1.0) + a * Vector3::new(0.5, 0.7, 1.0)
+    }
+}
