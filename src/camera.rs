@@ -10,19 +10,22 @@ use crate::{
     hittable::{HitRecord, Hittable},
     interval::Interval,
     ray::Ray,
-    utils::INFINITY,
+    utils::{INFINITY, random_double},
 };
 
 #[derive(Default)]
 pub struct Camera {
     pub aspect_ratio: f32,
     pub image_width: u32,
+    pub samples_per_pixel: u32,
 
     image_height: u32,
     center: Vector3<f32>,
+
     pixel_00_loc: Vector3<f32>,
     pixel_delta_u: Vector3<f32>,
     pixel_delta_v: Vector3<f32>,
+    pixel_samples_scale: f32,
 }
 
 impl Camera {
@@ -30,6 +33,7 @@ impl Camera {
         Self {
             aspect_ratio: 1.0,
             image_width: 100,
+            samples_per_pixel: 10,
             ..Default::default()
         }
     }
@@ -48,14 +52,13 @@ impl Camera {
             log::info!("Scanlines remaining: {}", self.image_height - j);
 
             for i in 0..self.image_width {
-                let pixel_center = self.pixel_00_loc
-                    + (i as f32 * self.pixel_delta_u)
-                    + (j as f32 * self.pixel_delta_v);
-                let ray_direction = pixel_center - self.center;
-                let r = Ray::new(self.center, ray_direction);
+                let mut pixel_color = Vector3::new(0.0, 0.0, 0.0);
+                for _ in 0..self.samples_per_pixel {
+                    let r = self.get_ray(i, j);
+                    pixel_color += self.ray_color(&r, world)
+                }
 
-                let pixel_color = self.ray_color(&r, world);
-                write_color(&mut writer, pixel_color).unwrap();
+                write_color(&mut writer, self.pixel_samples_scale * pixel_color).unwrap();
             }
         }
         log::info!("Done");
@@ -68,6 +71,7 @@ impl Camera {
             let h = h as u32;
             if h < 1 { 1 } else { h }
         };
+        self.pixel_samples_scale = 1.0 / self.samples_per_pixel as f32;
         let focal_length = 1.0;
         let viewport_height = 2.0;
         let viewport_width = viewport_height * (self.image_width as f32 / self.image_height as f32);
@@ -100,5 +104,18 @@ impl Camera {
         let unit_direction = r.direction().normalize();
         let a = 0.5 * (unit_direction.y + 1.0);
         (1.0 - a) * Vector3::new(1.0, 1.0, 1.0) + a * Vector3::new(0.5, 0.7, 1.0)
+    }
+
+    fn get_ray(&self, i: u32, j: u32) -> Ray {
+        let offset = self.sample_square();
+        let pixel_sample = self.pixel_00_loc
+            + ((i as f32 + offset.x) * self.pixel_delta_u)
+            + ((j as f32 + offset.y) * self.pixel_delta_v);
+        let ray_direction = pixel_sample - self.center;
+        Ray::new(self.center, ray_direction)
+    }
+
+    fn sample_square(&self) -> Vector3<f32> {
+        Vector3::new(random_double() - 0.5, random_double() - 0.5, 0.0)
     }
 }

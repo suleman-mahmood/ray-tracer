@@ -24,6 +24,14 @@ impl Interval {
     pub fn surrounds(&self, x: f32) -> bool {
         x > self.min && x < self.max
     }
+
+    pub fn clamp(&self, x: f32) -> f32 {
+        match x {
+            x if x < self.min => self.min,
+            x if x > self.max => self.max,
+            _ => x,
+        }
+    }
 }
 
 pub const EMPTY: Interval = Interval {
