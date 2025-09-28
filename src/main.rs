@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use std::{
     fs::File,
     io::{BufWriter, Write},
@@ -5,8 +7,15 @@ use std::{
 
 use nalgebra::Vector3;
 
+use crate::{hittable_list::HittableList, interval::Interval, sphere::Sphere};
+
 mod color;
+mod hittable;
+mod hittable_list;
+mod interval;
 mod ray;
+mod sphere;
+mod utils;
 
 fn main() {
     env_logger::init();
@@ -19,6 +28,15 @@ fn main() {
         let h = h as u32;
         if h < 1 { 1 } else { h }
     };
+
+    // World
+    let mut world = HittableList::new();
+
+    let s1 = Sphere::new(Vector3::new(0.0, 0.0, -1.0), 0.5);
+    world.add(&s1);
+
+    let s2 = Sphere::new(Vector3::new(0.0, -100.5, -1.0), 100.0);
+    world.add(&s2);
 
     // Camera
     let focal_length = 1.0;
@@ -54,7 +72,7 @@ fn main() {
             let ray_direction = pixel_center - camera_center;
             let r = ray::Ray::new(camera_center, ray_direction);
 
-            let pixel_color = ray_color(r);
+            let pixel_color = ray_color(r, &world);
             color::write_color(&mut writer, pixel_color).unwrap();
         }
     }
@@ -62,21 +80,19 @@ fn main() {
     log::info!("Done");
 }
 
-fn ray_color(ray: ray::Ray) -> Vector3<f32> {
-    if hit_sphere(Vector3::new(0.0, 0.0, -1.0), 0.5, &ray) {
-        return Vector3::new(1.0, 0.0, 0.0);
+fn ray_color(r: ray::Ray, world: &dyn hittable::Hittable) -> Vector3<f32> {
+    let mut rec = hittable::HitRecord::new();
+    let interval = Interval {
+        min: 0.0,
+        max: utils::INFINITY,
+    };
+
+    if world.hit(&r, interval, &mut rec) {
+        return 0.5 * (rec.normal + Vector3::new(1.0, 1.0, 1.0));
     }
 
-    let unit_direction = ray.direction().normalize();
+    // Background color
+    let unit_direction = r.direction().normalize();
     let a = 0.5 * (unit_direction.y + 1.0);
     (1.0 - a) * Vector3::new(1.0, 1.0, 1.0) + a * Vector3::new(0.5, 0.7, 1.0)
-}
-
-fn hit_sphere(center: Vector3<f32>, radius: f32, r: &ray::Ray) -> bool {
-    let oc = center - r.origin();
-    let a = r.direction().dot(&r.direction());
-    let b = -2.0 * r.direction().dot(&oc);
-    let c = oc.dot(&oc) - radius * radius;
-    let discriminant = b * b - 4.0 * a * c;
-    discriminant >= 0.0
 }
