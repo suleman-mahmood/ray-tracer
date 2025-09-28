@@ -1,5 +1,6 @@
 use std::f32;
 
+use nalgebra::Vector3;
 use rand::Rng;
 
 pub const INFINITY: f32 = f32::MAX;
@@ -19,4 +20,39 @@ pub fn random_double() -> f32 {
 pub fn random_double_range(min: f32, max: f32) -> f32 {
     let mut rng = rand::rng();
     rng.random_range(min..max)
+}
+
+#[inline]
+pub fn random_vec3() -> Vector3<f32> {
+    Vector3::new(random_double(), random_double(), random_double())
+}
+
+#[inline]
+pub fn random_vec3_in_range(min: f32, max: f32) -> Vector3<f32> {
+    Vector3::new(
+        random_double_range(min, max),
+        random_double_range(min, max),
+        random_double_range(min, max),
+    )
+}
+
+#[inline]
+pub fn random_unit_vector() -> Vector3<f32> {
+    loop {
+        let p = random_vec3_in_range(-1.0, 1.0);
+        let lensq = p.norm_squared();
+        if lensq <= 1.0 && lensq >= f32::MIN_POSITIVE {
+            return p / lensq.sqrt();
+        }
+    }
+}
+
+#[inline]
+pub fn random_unit_vector_on_hemisphere(normal: Vector3<f32>) -> Vector3<f32> {
+    let on_unit_sphere = random_unit_vector();
+    if on_unit_sphere.dot(&normal) > 0.0 {
+        on_unit_sphere
+    } else {
+        -on_unit_sphere
+    }
 }

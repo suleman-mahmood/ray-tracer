@@ -10,7 +10,7 @@ use crate::{
     hittable::{HitRecord, Hittable},
     interval::Interval,
     ray::Ray,
-    utils::{INFINITY, random_double},
+    utils::{self, INFINITY, random_double},
 };
 
 #[derive(Default)]
@@ -97,7 +97,8 @@ impl Camera {
         };
 
         if world.hit(&r, interval, &mut rec) {
-            return 0.5 * (rec.normal + Vector3::new(1.0, 1.0, 1.0));
+            let direction = utils::random_unit_vector_on_hemisphere(rec.normal);
+            return 0.5 * self.ray_color(&Ray::new(rec.p, direction), world);
         }
 
         // Background color
