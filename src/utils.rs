@@ -72,3 +72,11 @@ pub fn reflect(v: Vector3<f32>, n: Vector3<f32>) -> Vector3<f32> {
 pub fn vec3_mul(u: Vector3<f32>, v: Vector3<f32>) -> Vector3<f32> {
     Vector3::new(u.x * v.x, u.y * v.y, u.z * v.z)
 }
+
+#[inline]
+pub fn refract(uv: Vector3<f32>, n: Vector3<f32>, etai_over_etat: f32) -> Vector3<f32> {
+    let cos_theta = (-uv).dot(&n).min(1.0);
+    let r_out_perp = etai_over_etat * (uv + cos_theta * n);
+    let r_out_parallel = -((1.0 - r_out_perp.norm_squared()).abs().sqrt()) * n;
+    r_out_perp + r_out_parallel
+}

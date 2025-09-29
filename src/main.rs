@@ -7,7 +7,7 @@ use nalgebra::Vector3;
 use crate::{
     camera::Camera,
     hittable_list::HittableList,
-    material::{Lambertian, Metal},
+    material::{Dielectric, Lambertian, Metal},
     sphere::Sphere,
 };
 
@@ -29,7 +29,8 @@ fn main() {
 
     let material_ground = Arc::new(Lambertian::new(Vector3::new(0.8, 0.8, 0.0)));
     let material_center = Arc::new(Lambertian::new(Vector3::new(0.1, 0.2, 0.5)));
-    let material_left = Arc::new(Metal::new(Vector3::new(0.8, 0.8, 0.8), 0.3));
+    let material_left = Arc::new(Dielectric::new(1.5));
+    let material_bubble = Arc::new(Dielectric::new(1.00 / 1.5));
     let material_right = Arc::new(Metal::new(Vector3::new(0.8, 0.6, 0.2), 1.0));
 
     let sp_ground = Sphere::new(Vector3::new(0.0, -100.5, -1.0), 100.0, material_ground);
@@ -40,6 +41,9 @@ fn main() {
 
     let sp_left = Sphere::new(Vector3::new(-1.0, 0.0, -1.0), 0.5, material_left);
     world.add(&sp_left);
+
+    let sp_bubble = Sphere::new(Vector3::new(-1.0, 0.0, -1.0), 0.4, material_bubble);
+    world.add(&sp_bubble);
 
     let sp_right = Sphere::new(Vector3::new(1.0, 0.0, -1.0), 0.5, material_right);
     world.add(&sp_right);
