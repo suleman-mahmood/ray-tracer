@@ -10,7 +10,7 @@ use crate::{
     hittable::{HitRecord, Hittable},
     interval::Interval,
     ray::Ray,
-    utils::{INFINITY, random_double, vec3_mul},
+    utils::{INFINITY, degrees_to_radians, random_double, vec3_mul},
 };
 
 #[derive(Default)]
@@ -20,6 +20,11 @@ pub struct Camera {
     pub samples_per_pixel: u32,
     pub max_depth: u32,
 
+    pub vfov: f32,
+    pub look_from: Vector3<f32>,
+    pub look_at: Vector3<f32>,
+    pub vup: Vector3<f32>,
+
     image_height: u32,
     center: Vector3<f32>,
 
@@ -27,6 +32,10 @@ pub struct Camera {
     pixel_delta_u: Vector3<f32>,
     pixel_delta_v: Vector3<f32>,
     pixel_samples_scale: f32,
+
+    u: Vector3<f32>,
+    v: Vector3<f32>,
+    w: Vector3<f32>,
 }
 
 impl Camera {
@@ -36,6 +45,12 @@ impl Camera {
             image_width: 100,
             samples_per_pixel: 10,
             max_depth: 10,
+
+            vfov: 90.0,
+            look_from: Vector3::zeros(),
+            look_at: Vector3::new(0.0, 0.0, -1.0),
+            vup: Vector3::new(0.0, 1.0, 0.0),
+
             ..Default::default()
         }
     }
@@ -67,27 +82,33 @@ impl Camera {
     }
 
     fn initialize(&mut self) {
-        self.center = Vector3::new(0.0, 0.0, 0.0);
+        self.center = self.look_from;
+
         self.image_height = {
             let h = self.image_width as f32 / self.aspect_ratio;
             let h = h as u32;
             if h < 1 { 1 } else { h }
         };
         self.pixel_samples_scale = 1.0 / self.samples_per_pixel as f32;
-        let focal_length = 1.0;
-        let viewport_height = 2.0;
+
+        let focal_length = (self.look_from - self.look_at).norm();
+        let theta = degrees_to_radians(self.vfov);
+        let h = (theta / 2.0).tan();
+        let viewport_height = 2.0 * h * focal_length;
         let viewport_width = viewport_height * (self.image_width as f32 / self.image_height as f32);
 
-        let viewport_u = Vector3::new(viewport_width, 0.0, 0.0);
-        let viewport_v = Vector3::new(0.0, -viewport_height, 0.0);
+        self.w = (self.look_from - self.look_at).normalize();
+        self.u = self.vup.cross(&self.w).normalize();
+        self.v = self.w.cross(&self.u);
+
+        let viewport_u = viewport_width * self.u;
+        let viewport_v = viewport_height * -self.v;
 
         self.pixel_delta_u = viewport_u / self.image_width as f32;
         self.pixel_delta_v = viewport_v / self.image_height as f32;
 
-        let viewport_upper_left = self.center
-            - Vector3::new(0.0, 0.0, focal_length)
-            - viewport_u / 2.0
-            - viewport_v / 2.0;
+        let viewport_upper_left =
+            self.center - focal_length * self.w - viewport_u / 2.0 - viewport_v / 2.0;
         self.pixel_00_loc = viewport_upper_left + 0.5 * (self.pixel_delta_u + self.pixel_delta_v);
     }
 
