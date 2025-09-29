@@ -46,7 +46,7 @@ fn main() {
             if (center - Vector3::new(4.0, 0.2, 0.0)).norm() > 0.9 {
                 if choose_mat < 0.8 {
                     // diffuse
-                    let albedo = vec3_mul(random_vec3(), random_vec3());
+                    let albedo = vec3_mul(&random_vec3(), &random_vec3());
                     let sphere_material = Arc::new(Lambertian::new(albedo));
                     world_objects.push(Sphere::new(center, 0.2, sphere_material));
                 } else if choose_mat < 0.95 {

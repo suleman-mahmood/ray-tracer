@@ -35,7 +35,7 @@ impl Material for Lambertian {
         scattered: &mut Ray,
     ) -> bool {
         let mut scatter_direction = rec.normal + random_unit_vector();
-        if near_zero(scatter_direction) {
+        if near_zero(&scatter_direction) {
             scatter_direction = rec.normal;
         }
 
@@ -67,7 +67,7 @@ impl Material for Metal {
         attenuation: &mut Vector3<f32>,
         scattered: &mut Ray,
     ) -> bool {
-        let mut reflected = reflect(ray_in.direction(), rec.normal);
+        let mut reflected = reflect(&ray_in.direction(), &rec.normal);
         reflected = reflected.normalize() + (self.fuzz * random_unit_vector());
         *scattered = Ray::new(rec.p, reflected);
         *attenuation = self.albedo;
@@ -113,9 +113,9 @@ impl Material for Dielectric {
         let cannot_refract = ri * sin_theta > 1.0;
 
         let direction = if cannot_refract || self.reflectance(cos_theta, ri) > random_double() {
-            utils::reflect(unit_direction, rec.normal)
+            utils::reflect(&unit_direction, &rec.normal)
         } else {
-            utils::refract(unit_direction, rec.normal, ri)
+            utils::refract(&unit_direction, &rec.normal, ri)
         };
 
         *scattered = Ray::new(rec.p, direction);

@@ -140,7 +140,7 @@ impl Camera {
                 let mut scattered = Ray::default();
                 let mut attenuation: Vector3<f32> = Vector3::zeros();
                 if mat.scatter(r, &rec, &mut attenuation, &mut scattered) {
-                    return vec3_mul(attenuation, self.ray_color(&scattered, depth - 1, world));
+                    return vec3_mul(&attenuation, &self.ray_color(&scattered, depth - 1, world));
                 } else {
                     return Vector3::zeros();
                 }
