@@ -10,7 +10,7 @@ use crate::{
     hittable::{HitRecord, Hittable},
     interval::Interval,
     ray::Ray,
-    utils::{INFINITY, degrees_to_radians, random_double, vec3_mul},
+    utils::{INFINITY, degrees_to_radians, random_double, random_in_unit_disk, vec3_mul},
 };
 
 #[derive(Default)]
@@ -25,6 +25,9 @@ pub struct Camera {
     pub look_at: Vector3<f32>,
     pub vup: Vector3<f32>,
 
+    pub defocus_angle: f32,
+    pub focus_dst: f32,
+
     image_height: u32,
     center: Vector3<f32>,
 
@@ -36,6 +39,9 @@ pub struct Camera {
     u: Vector3<f32>,
     v: Vector3<f32>,
     w: Vector3<f32>,
+
+    defocus_disk_u: Vector3<f32>,
+    defocus_disk_v: Vector3<f32>,
 }
 
 impl Camera {
@@ -50,6 +56,9 @@ impl Camera {
             look_from: Vector3::zeros(),
             look_at: Vector3::new(0.0, 0.0, -1.0),
             vup: Vector3::new(0.0, 1.0, 0.0),
+
+            defocus_angle: 0.0,
+            focus_dst: 10.0,
 
             ..Default::default()
         }
@@ -91,10 +100,9 @@ impl Camera {
         };
         self.pixel_samples_scale = 1.0 / self.samples_per_pixel as f32;
 
-        let focal_length = (self.look_from - self.look_at).norm();
         let theta = degrees_to_radians(self.vfov);
         let h = (theta / 2.0).tan();
-        let viewport_height = 2.0 * h * focal_length;
+        let viewport_height = 2.0 * h * self.focus_dst;
         let viewport_width = viewport_height * (self.image_width as f32 / self.image_height as f32);
 
         self.w = (self.look_from - self.look_at).normalize();
@@ -108,8 +116,12 @@ impl Camera {
         self.pixel_delta_v = viewport_v / self.image_height as f32;
 
         let viewport_upper_left =
-            self.center - focal_length * self.w - viewport_u / 2.0 - viewport_v / 2.0;
+            self.center - self.focus_dst * self.w - viewport_u / 2.0 - viewport_v / 2.0;
         self.pixel_00_loc = viewport_upper_left + 0.5 * (self.pixel_delta_u + self.pixel_delta_v);
+
+        let defocus_radius = self.focus_dst * degrees_to_radians(self.defocus_angle / 2.0).tan();
+        self.defocus_disk_u = self.u * defocus_radius;
+        self.defocus_disk_v = self.v * defocus_radius;
     }
 
     fn ray_color(&self, r: &Ray, depth: u32, world: &dyn Hittable) -> Vector3<f32> {
@@ -146,11 +158,23 @@ impl Camera {
         let pixel_sample = self.pixel_00_loc
             + ((i as f32 + offset.x) * self.pixel_delta_u)
             + ((j as f32 + offset.y) * self.pixel_delta_v);
-        let ray_direction = pixel_sample - self.center;
-        Ray::new(self.center, ray_direction)
+
+        let ray_origin = if self.defocus_angle <= 0.0 {
+            self.center
+        } else {
+            self.defocus_disk_sample()
+        };
+        let ray_direction = pixel_sample - ray_origin;
+
+        Ray::new(ray_origin, ray_direction)
     }
 
     fn sample_square(&self) -> Vector3<f32> {
         Vector3::new(random_double() - 0.5, random_double() - 0.5, 0.0)
+    }
+
+    fn defocus_disk_sample(&self) -> Vector3<f32> {
+        let p = random_in_unit_disk();
+        self.center + (p.x * self.defocus_disk_u) + (p.y * self.defocus_disk_v)
     }
 }

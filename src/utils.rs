@@ -80,3 +80,17 @@ pub fn refract(uv: Vector3<f32>, n: Vector3<f32>, etai_over_etat: f32) -> Vector
     let r_out_parallel = -((1.0 - r_out_perp.norm_squared()).abs().sqrt()) * n;
     r_out_perp + r_out_parallel
 }
+
+#[inline]
+pub fn random_in_unit_disk() -> Vector3<f32> {
+    loop {
+        let p = Vector3::new(
+            random_double_range(-1.0, 1.0),
+            random_double_range(-1.0, 1.0),
+            0.0,
+        );
+        if p.norm_squared() < 1.0 {
+            return p;
+        }
+    }
+}
