@@ -14,14 +14,17 @@ impl Ray {
         }
     }
 
+    #[inline]
     pub fn origin(&self) -> Vector3<f32> {
         self.orig
     }
 
+    #[inline]
     pub fn direction(&self) -> Vector3<f32> {
         self.dir
     }
 
+    #[inline]
     pub fn at(&self, t: f32) -> Vector3<f32> {
         return self.orig + (t * self.dir);
     }

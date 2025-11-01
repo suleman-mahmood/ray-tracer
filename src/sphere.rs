@@ -28,24 +28,30 @@ impl Sphere {
 
 impl Hittable for Sphere {
     fn hit(&self, r: &ray::Ray, ray_t: Interval, rec: &mut hittable::HitRecord) -> bool {
+        let dir = r.direction();
+
         let oc = self.center - r.origin();
-        let a = r.direction().norm_squared();
-        let h = r.direction().dot(&oc);
+        let a = dir.norm_squared();
+        let h = dir.dot(&oc);
         let c = oc.norm_squared() - self.radius * self.radius;
 
-        let discriminant = h * h - a * c;
+        let discriminant = h.mul_add(h, -a * c);
         if discriminant < 0.0 {
             return false;
         }
         let sqrtd = discriminant.sqrt();
 
-        let mut root = (h - sqrtd) / a;
-        if !ray_t.surrounds(root) {
-            root = (h + sqrtd) / a;
-            if !ray_t.surrounds(root) {
+        let root = {
+            let r1 = (h - sqrtd) / a;
+            let r2 = (h + sqrtd) / a;
+            if ray_t.surrounds(r1) {
+                r1
+            } else if ray_t.surrounds(r2) {
+                r2
+            } else {
                 return false;
             }
-        }
+        };
 
         rec.t = root;
         rec.p = r.at(rec.t);
